@@ -139,6 +139,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c98a9a;outline-offset
   #tab-kaiwa .hint{font-size:13px;margin-bottom:12px}
   #kaiwaCats .chip{font-size:12px;padding:5px 10px}
 }
+.pola-box{margin-top:16px;padding:12px 16px;border-radius:14px;background:var(--sakura-2);border:1.5px solid #e2cccb;font-size:14px;line-height:1.7}
+@media (max-width:640px){#tab-imi .btn{width:100%}.pola-box{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.stage.done .s-big{animation:none}}
 
 /* grup */
@@ -437,6 +439,7 @@ body.menu-open #tabs{transform:none;visibility:visible;transition:transform .28s
   <button data-tab="grup"><span class="k">組</span><span class="l">Spin Grup</span></button>
   <button data-tab="piket"><span class="k">当番</span><span class="l">Jadwal Piket</span></button>
   <button data-tab="kursi"><span class="k">席</span><span class="l">Tempat Duduk</span></button>
+  <button data-tab="imi"><span class="k">意味</span><span class="l">意味はなんですか？</span></button>
 </nav>
 
 <div class="wrap">
@@ -448,7 +451,7 @@ body.menu-open #tabs{transform:none;visibility:visible;transition:transform .28s
   </header>
 
   <!-- NAMA -->
-  <section class="panel active" id="tab-nama">
+  <section class="panel" id="tab-nama">
     <h2>名前 Spin Nama</h2>
     <p class="hint">Putar roda untuk memilih siswa secara acak. Cocok untuk menunjuk giliran membaca, menjawab, atau maju ke depan.</p>
     <div class="wheel-area">
@@ -518,7 +521,7 @@ Membuang sampah</textarea>
   </section>
 
   <!-- KAIWA -->
-  <section class="panel" id="tab-kaiwa">
+  <section class="panel active" id="tab-kaiwa">
     <h2>話題 Acak Tema Bahasan</h2>
     <p class="hint">Tekan tombol untuk mengacak topik yang akan dibicarakan saat 会話練習. Setiap tema dilengkapi pertanyaan pemicu dan pola kalimat supaya siswa tidak kehabisan kata.</p>
     <div class="stage idle" id="kaiwaStage" aria-live="polite"></div>
@@ -540,6 +543,20 @@ Membuang sampah</textarea>
   </section>
 
   <!-- SISWA -->
+  <!-- IMI -->
+  <section class="panel" id="tab-imi">
+    <h2>意味はなんですか？</h2>
+    <p class="hint">Acak satu kotoba. Siswa menjelaskan artinya dengan bahasa Jepang, tanpa menyebut kata itu.</p>
+    <div class="stage idle" id="imiStage" aria-live="polite"></div>
+    <div class="kaiwa-ctl">
+      <button class="btn" id="btnImi">🎲 ACAK KOTOBA!</button>
+      <button class="btn ghost" id="btnImiShow">👀 Lihat arti (sensei)</button>
+      <label class="check"><input type="checkbox" id="imiRemove" checked> Jangan ulang kata yang sama</label>
+    </div>
+    <div class="pola-box"><b>Pola menjelaskan:</b> これは〜です。 〜に使います。 / 〜のとき、〜ます。 / 〜と同じ意味です。</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="btnImiReset">Reset kata</button><span class="sub-title" id="imiInfo" style="margin:0"></span></div>
+  </section>
+
   <section class="panel" id="tab-siswa">
     <h2>生徒 Daftar Siswa</h2>
     <p class="hint">Satu nama per baris. Tekan <b>Save</b> agar tersimpan di sheet <b>Siswa</b>. Klik nama di bawah untuk menandai siswa tidak hadir (tidak ikut diputar).</p>
@@ -1156,6 +1173,49 @@ let kaiwaTimer;
 $('#kaiwaCustom').addEventListener('input',()=>{ clearTimeout(kaiwaTimer); kaiwaTimer=setTimeout(refreshKaiwa,350); });
 refreshKaiwa(); kaiwaIdle();
 
+/* ============ 意味はなんですか？ (kotoba) ============ */
+let KOTOBA=[];  /* diisi dari sheet "Kotoba" lewat getData() */
+const imi={picked:[],cur:null,busy:false};
+function setKotoba(rows){ KOTOBA=(rows||[]).filter(r=>r&&r.kata); }
+function imiPool(){ return $('#imiRemove').checked ? KOTOBA.filter(k=>!imi.picked.includes(k.kata)) : KOTOBA; }
+function imiStage(k,cls,reveal){
+  const st=$('#imiStage'); st.className='stage'+(cls?' '+cls:'');
+  st.innerHTML='<div class="s-cat">'+esc(k.kat||'')+'</div><div class="s-big">'+esc(k.kata)+'</div><div class="s-id">'+(reveal?esc(k.yomi)+' · '+esc(k.arti):'')+'</div>';
+}
+function imiIdle(){
+  imi.cur=null; const st=$('#imiStage'); st.className='stage idle';
+  st.innerHTML='<div class="s-cat">Siap?</div><div class="s-big">桜</div><div class="s-id">Tekan "Acak kotoba" untuk mulai</div>';
+}
+function refreshImi(){ $('#imiInfo').textContent='Tersisa '+imiPool().length+' dari '+KOTOBA.length+' kata'; }
+function imiShuffle(pool){
+  return new Promise(res=>{
+    const win=Math.floor(Math.random()*pool.length);
+    const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const steps=(reduce||pool.length<2)?0:22; let i=0,last=-1;
+    (function tick(){
+      if(i>=steps){ imiStage(pool[win],'done',false); res(win); return; }
+      let r; do{ r=Math.floor(Math.random()*pool.length); }while(r===last);
+      last=r; imiStage(pool[r],'rolling',false); i++;
+      setTimeout(tick,55+Math.pow(i/steps,3)*320);
+    })();
+  });
+}
+$('#btnImi').onclick=async()=>{
+  if(imi.busy) return;
+  if(!KOTOBA.length){ toast('Belum ada kata. Isi sheet "Kotoba" di spreadsheet.'); return; }
+  const pool=imiPool();
+  if(!pool.length){ toast('Semua kata sudah keluar. Tekan "Reset kata".'); return; }
+  imi.busy=true; $('#btnImi').disabled=true;
+  const idx=await imiShuffle(pool);
+  imi.busy=false; $('#btnImi').disabled=false;
+  imi.cur=pool[idx]; imi.picked.push(imi.cur.kata);
+  burst(); refreshImi();
+};
+$('#btnImiShow').onclick=()=>{ if(!imi.cur){ toast('Acak kata dulu'); return; } imiStage(imi.cur,'done',true); };
+$('#imiRemove').onchange=refreshImi;
+$('#btnImiReset').onclick=()=>{ imi.picked=[]; imiIdle(); refreshImi(); toast('Daftar kata direset'); };
+refreshImi(); imiIdle();
+
 /* ============ Siswa ============ */
 function parseSiswa(){ return $('#siswaText').value.split('\n').map(s=>s.trim()).filter(Boolean); }
 function renderChips(){
@@ -1227,6 +1287,7 @@ const gsRun=HAS_GAS ? google.script.run : makeApiRun();
 function init(data){
   state.siswa=data.siswa||[];
   setTema(data.tema); refreshKaiwa();
+  setKotoba(data.kotoba); refreshImi();
   $('#siswaText').value=state.siswa.join('\n');
   const n=state.siswa.length;
   if(n){ $('#seatCols').value=6; $('#seatRows').value=Math.max(1,Math.ceil(n/6)); $('#groupVal').value=Math.max(2,Math.round(n/4)); }
