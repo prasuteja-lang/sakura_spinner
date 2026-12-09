@@ -1191,13 +1191,37 @@ $('#siswaText').addEventListener('input',()=>{
 });
 $('#btnSimpan').onclick=()=>{
   const list=parseSiswa(), btn=$('#btnSimpan');
-  if(!(window.google && google.script && google.script.run)){ toast('Mode pratinjau: tidak terhubung ke spreadsheet'); return; }
+  if(!(HAS_GAS||API_URL)){ toast('Mode pratinjau: tidak terhubung ke spreadsheet'); return; }
   btn.disabled=true; btn.textContent='Menyimpan…';
-  google.script.run
+  gsRun
     .withSuccessHandler(n=>{ btn.disabled=false; btn.textContent='💾 Save'; state.unsaved=false; $('#unsaved').style.display='none'; toast('Tersimpan: '+n+' siswa 🌸'); })
     .withFailureHandler(e=>{ btn.disabled=false; btn.textContent='💾 Save'; toast('Gagal menyimpan: '+(e&&e.message?e.message:e)); })
     .saveSiswa(list);
 };
+
+/* ============ Koneksi data ============
+   Di Apps Script : memakai google.script.run.
+   Di GitHub Pages: isi API_URL dengan URL Web App Apps Script (yang berakhiran /exec). */
+const API_URL='https://script.google.com/macros/s/AKfycbwwnRhdSa0pNDEI8MsKL5gU03pPk_VMlM662kqictR_OBWmoQ_J1wbWQP2iDNvv2hVZ/exec';
+const HAS_GAS=!!(window.google && google.script && google.script.run);
+function apiCall(action,payload,ok,bad){
+  const req=action==='getData'
+    ? fetch(API_URL+(API_URL.indexOf('?')>-1?'&':'?')+'action=getData')
+    : fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload})});
+  req.then(r=>r.json()).then(j=>{
+    if(j && j.error) throw new Error(j.error);
+    if(ok) ok(j.result);
+  }).catch(e=>{ if(bad) bad(e); });
+}
+function makeApiRun(ok,bad){
+  return {
+    withSuccessHandler:f=>makeApiRun(f,bad),
+    withFailureHandler:f=>makeApiRun(ok,f),
+    getData:()=>apiCall('getData',null,ok,bad),
+    saveSiswa:l=>apiCall('saveSiswa',l,ok,bad)
+  };
+}
+const gsRun=HAS_GAS ? google.script.run : makeApiRun();
 
 /* ============ Mulai ============ */
 function init(data){
@@ -1210,8 +1234,8 @@ function init(data){
   $('#loader').classList.add('hide');
 }
 (function boot(){
-  if(window.google && google.script && google.script.run){
-    google.script.run
+  if(HAS_GAS||API_URL){
+    gsRun
       .withSuccessHandler(init)
       .withFailureHandler(e=>{ init({siswa:[]}); toast('Gagal memuat spreadsheet: '+(e&&e.message?e.message:e)); })
       .getData();
