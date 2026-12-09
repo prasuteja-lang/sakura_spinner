@@ -112,6 +112,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c98a9a;outline-offset
 .history{max-height:150px;overflow:auto}
 @media (max-width:820px){.wheel-area{grid-template-columns:1fr}}
 
+/* tema bahasan: layar acak */
+.stage{
+  position:relative;min-height:clamp(210px,34vw,300px);border-radius:26px;border:2px solid #dccfc8;overflow:hidden;
+  background:linear-gradient(160deg,#fff 0%,#f7eeea 100%);box-shadow:inset 0 0 0 6px #fff,var(--shadow);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:26px 18px;
+}
+.stage::before{
+  content:"桜";position:absolute;right:-18px;bottom:-62px;font-family:'Shippori Mincho',serif;font-weight:800;
+  font-size:240px;line-height:1;color:#a8566a12;pointer-events:none;
+}
+.stage .s-cat{font-size:14px;color:var(--sakura-deep);font-weight:700;min-height:20px}
+.stage .s-big{font-family:'Shippori Mincho',serif;font-weight:800;font-size:clamp(34px,8vw,68px);line-height:1.2;color:var(--sakura-dark);word-break:keep-all;overflow-wrap:anywhere}
+.stage .s-id{font-size:clamp(14px,2.6vw,18px);color:var(--ink-soft);min-height:24px}
+.stage.rolling .s-big{opacity:.7;filter:blur(1px)}
+.stage.done{border-color:var(--sakura-deep)}
+.stage.done .s-big{animation:land .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes land{from{transform:scale(.8);opacity:.3}to{transform:none;opacity:1}}
+.stage.idle .s-big{color:#c9a8b0}
+.kaiwa-ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}
+@media (prefers-reduced-motion:reduce){.stage.done .s-big{animation:none}}
+
 /* grup */
 .group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:18px}
 .gcard{
@@ -490,20 +511,18 @@ Membuang sampah</textarea>
 
   <!-- KAIWA -->
   <section class="panel" id="tab-kaiwa">
-    <h2>話題 Spin Tema Bahasan</h2>
-    <p class="hint">Putar roda untuk menentukan topik yang akan dibicarakan saat 会話練習. Setiap tema dilengkapi pertanyaan pemicu dan pola kalimat supaya siswa tidak kehabisan kata.</p>
+    <h2>話題 Acak Tema Bahasan</h2>
+    <p class="hint">Tekan tombol untuk mengacak topik yang akan dibicarakan saat 会話練習. Setiap tema dilengkapi pertanyaan pemicu dan pola kalimat supaya siswa tidak kehabisan kata.</p>
     <p class="sub-title">Kategori tema (klik untuk menyalakan / mematikan)</p>
     <div class="chips" id="kaiwaCats" style="margin-bottom:16px"></div>
-    <div class="wheel-area">
-      <div class="wheel-box"><div class="pointer"></div><canvas id="wheelKaiwa" width="1000" height="1000"></canvas></div>
-      <div class="wheel-side">
-        <button class="btn" id="btnKaiwa">💬 PUTAR TEMA!</button>
-        <label class="check"><input type="checkbox" id="kaiwaRemove" checked> Jangan ulang tema yang sama</label>
-        <label class="check"><input type="checkbox" id="kaiwaHint" checked> Tampilkan pertanyaan pemicu &amp; pola kalimat</label>
-        <div id="kaiwaCard" class="gcard" style="display:none"></div>
-        <div class="row"><button class="btn ghost small" id="btnKaiwaReset">Reset putaran</button><span class="sub-title" id="kaiwaInfo"></span></div>
-      </div>
+    <div class="stage idle" id="kaiwaStage" aria-live="polite"></div>
+    <div class="kaiwa-ctl">
+      <button class="btn" id="btnKaiwa">💬 ACAK TEMA!</button>
+      <label class="check"><input type="checkbox" id="kaiwaRemove" checked> Jangan ulang tema yang sama</label>
+      <label class="check"><input type="checkbox" id="kaiwaHint" checked> Tampilkan pertanyaan pemicu &amp; pola kalimat</label>
     </div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="btnKaiwaReset">Reset tema</button><span class="sub-title" id="kaiwaInfo" style="margin:0"></span></div>
+    <div id="kaiwaCard" class="gcard" style="display:none;margin-top:16px;max-width:560px"></div>
     <details style="margin-top:18px">
       <summary class="sub-title" style="cursor:pointer">＋ Tambah tema sendiri (opsional)</summary>
       <textarea id="kaiwaCustom" spellcheck="false" style="min-height:90px;margin-top:8px" placeholder="Satu tema per baris, format: Tema Jepang | arti&#10;例: 誕生日 | Ulang tahun"></textarea>
@@ -1072,6 +1091,78 @@ const KAIWA=[
  ['shigoto','日本で働きたい理由','Alasan ingin kerja di Jepang',['どうして日本で働きたいですか。','何を学びたいですか。','日本で何年働きたいですか。'],'〜ので、日本で働きたいです。〜たいと思います。'],
  ['shigoto','将来の夢','Cita-cita',['将来、何になりたいですか。','どうしてですか。','そのために今、何をしていますか。'],'将来〜になりたいです。そのために〜ています。'],
  ['shigoto','尊敬する人','Orang yang dikagumi',['尊敬する人はだれですか。','どんな人ですか。','その人から何を学びましたか。'],'〜さんを尊敬しています。〜から〜を学びました。']
+ ['jibun','性格','Kepribadian',['どんな性格ですか。','長所と短所は何ですか。'],'私は〜な人です。〜ところがあります。'],
+ ['jibun','好きな色','Warna kesukaan',['何色が好きですか。','どうしてですか。'],'〜色が好きです。〜からです。'],
+ ['jibun','好きな音楽','Musik kesukaan',['どんな音楽を聞きますか。','好きな歌手はだれですか。'],'〜をよく聞きます。〜が好きです。'],
+ ['jibun','好きな映画・ドラマ','Film & drama',['最近、何を見ましたか。','どんな話でしたか。'],'〜を見ました。〜という話です。'],
+ ['jibun','好きなスポーツ','Olahraga kesukaan',['どんなスポーツが好きですか。','上手ですか。'],'〜が好きです。〜が上手です。'],
+ ['jibun','朝の習慣','Kebiasaan pagi',['朝、最初に何をしますか。','朝ごはんは食べますか。'],'朝は〜てから〜ます。'],
+ ['jibun','今日の気分','Perasaan hari ini',['今日の気分はどうですか。','どうしてそう思いますか。'],'今日は〜です。〜からです。'],
+ ['jibun','最近うれしかったこと','Hal menyenangkan baru-baru ini',['最近うれしかったことは？','どうしてうれしかったですか。'],'〜ことがうれしかったです。'],
+ ['jibun','苦手なこと','Hal yang tidak disukai',['苦手なことは何ですか。','どうすればいいと思いますか。'],'〜のが苦手です。〜ようにしています。'],
+ ['jibun','宝物','Barang berharga',['大切なものは何ですか。','どうして大切ですか。'],'〜は私の宝物です。〜からです。'],
+ ['jibun','一番の思い出','Kenangan terindah',['一番の思い出は何ですか。','いつのことですか。'],'〜の思い出です。〜ました。'],
+ ['jibun','今年の目標','Target tahun ini',['今年の目標は何ですか。','どうやって頑張りますか。'],'今年は〜たいです。〜ように頑張ります。'],
+ ['kazoku','お父さんとお母さん','Ayah & ibu',['ご両親はどんな人ですか。','何をしている人ですか。'],'父は〜です。母は〜です。'],
+ ['kazoku','きょうだい','Saudara kandung',['きょうだいはいますか。','仲がいいですか。'],'〜人きょうだいです。〜と仲がいいです。'],
+ ['kazoku','祖父母','Kakek & nenek',['おじいさんとおばあさんはどこに住んでいますか。','よく会いますか。'],'祖父母は〜に住んでいます。'],
+ ['kazoku','親友','Sahabat',['親友はだれですか。','どうして仲がいいですか。'],'〜さんは私の親友です。〜から仲がいいです。'],
+ ['kazoku','家族の食事','Makan bersama keluarga',['家族といっしょに食べますか。','だれが作りますか。'],'家族と〜を食べます。〜が作ります。'],
+ ['kazoku','家の手伝い','Membantu pekerjaan rumah',['家で何を手伝いますか。','いつしますか。'],'〜を手伝います。〜ことが多いです。'],
+ ['kazoku','近所の人','Tetangga',['近所の人を知っていますか。','どんな人ですか。'],'近所に〜さんが住んでいます。'],
+ ['kazoku','家族の思い出','Kenangan keluarga',['家族の思い出は何ですか。','どこに行きましたか。'],'家族で〜に行きました。〜でした。'],
+ ['kazoku','結婚','Pernikahan',['結婚式はどうでしたか。','どんな人と結婚したいですか。'],'〜人と結婚したいです。'],
+ ['kazoku','子どもの教育','Pendidikan anak',['子どもに何を勉強させたいですか。','どんな子に育てたいですか。'],'〜ような子に育てたいです。'],
+ ['kazoku','友達との約束','Janji dengan teman',['友達とよく会いますか。','どこで待ち合わせますか。'],'〜で〜時に会います。'],
+ ['kazoku','誕生日','Ulang tahun',['誕生日はいつですか。','どうお祝いしますか。'],'誕生日は〜月〜日です。〜をします。'],
+ ['nihon','日本のアニメ','Anime Jepang',['好きなアニメは何ですか。','どんなところが面白いですか。'],'〜が好きです。〜ところが面白いです。'],
+ ['nihon','日本の電車','Kereta di Jepang',['電車に乗ったことがありますか。','インドネシアとどう違いますか。'],'電車は〜です。〜が便利です。'],
+ ['nihon','日本の天気','Cuaca Jepang',['日本の冬は寒いですか。','雪を見たことがありますか。'],'日本の冬は〜です。〜を見ました。'],
+ ['nihon','日本のマナー','Etika Jepang',['どんなマナーを知っていますか。','驚いたマナーはありますか。'],'日本では〜ことが大切です。'],
+ ['nihon','日本のお祭り','Festival Jepang',['どんなお祭りを知っていますか。','行ったことがありますか。'],'〜祭りは〜です。〜に行きました。'],
+ ['nihon','日本の温泉','Onsen',['温泉に入ったことがありますか。','どうでしたか。'],'温泉に入りました。〜気持ちよかったです。'],
+ ['nihon','日本のコンビニ','Konbini Jepang',['コンビニで何を買いますか。','何が便利ですか。'],'コンビニで〜を買います。〜が便利です。'],
+ ['nihon','日本の学校','Sekolah di Jepang',['日本の学校を知っていますか。','インドネシアと何が違いますか。'],'日本の学校は〜です。〜が違います。'],
+ ['nihon','敬語','Bahasa sopan (keigo)',['敬語は難しいですか。','いつ使いますか。'],'〜ときに敬語を使います。'],
+ ['nihon','日本の住まい','Tempat tinggal di Jepang',['どんな家に住んでいますか。','日本の家で驚いたことは？'],'〜の部屋に住んでいます。'],
+ ['nihon','日本の有名な人','Orang terkenal Jepang',['知っている日本人はだれですか。','どうして有名ですか。'],'〜さんは〜で有名です。'],
+ ['nihon','日本人との出会い','Bertemu orang Jepang',['日本人と話したことがありますか。','どんな人でしたか。'],'日本人の〜さんと話しました。'],
+ ['basho','学校・職場','Sekolah / tempat kerja',['どんな所ですか。','どうやって行きますか。'],'〜で〜をしています。〜で行きます。'],
+ ['basho','近所のお店','Toko di sekitar rumah',['よく行くお店はどこですか。','何を買いますか。'],'〜によく行きます。〜を買います。'],
+ ['basho','公園','Taman',['公園に行きますか。','そこで何をしますか。'],'公園で〜をします。'],
+ ['basho','海と山','Laut & gunung',['海と山とどちらが好きですか。','どうしてですか。'],'〜より〜のほうが好きです。'],
+ ['basho','空港と駅','Bandara & stasiun',['空港に行ったことがありますか。','初めて飛行機に乗ったのはいつですか。'],'〜に乗ったことがあります。'],
+ ['basho','ホテル','Hotel',['ホテルに泊まったことがありますか。','どんなホテルがいいですか。'],'〜ホテルに泊まりました。'],
+ ['basho','市場','Pasar',['市場で何を買いますか。','値段を安くしてもらえますか。'],'市場で〜を買います。〜がやすいです。'],
+ ['basho','レストラン','Restoran',['どんなレストランが好きですか。','何を注文しますか。'],'〜のレストランが好きです。〜を頼みます。'],
+ ['basho','図書館','Perpustakaan',['図書館をよく使いますか。','どんな本を借りますか。'],'図書館で〜を借ります。'],
+ ['basho','病院','Rumah sakit',['病院に行ったことがありますか。','どう言えばいいですか。'],'〜が痛いです。〜に行きました。'],
+ ['basho','世界遺産','Warisan dunia',['行ってみたい世界遺産は？','何が有名ですか。'],'〜は〜で有名です。行ってみたいです。'],
+ ['basho','夏休みの旅行','Liburan musim panas',['夏休みにどこへ行きたいですか。','だれと行きますか。'],'〜に行って〜をしたいです。'],
+ ['seikatsu','朝ごはん','Sarapan',['朝ごはんに何を食べますか。','毎日食べますか。'],'朝は〜を食べます。'],
+ ['seikatsu','通勤・通学','Berangkat kerja / sekolah',['どうやって行きますか。','何分かかりますか。'],'〜で〜分かかります。'],
+ ['seikatsu','掃除と洗濯','Bersih-bersih & mencuci',['掃除はいつしますか。','洗濯は好きですか。'],'〜に掃除します。〜が大変です。'],
+ ['seikatsu','睡眠','Tidur',['毎日何時間寝ますか。','寝る前に何をしますか。'],'〜時間寝ます。寝る前に〜ます。'],
+ ['seikatsu','ゲーム','Game',['どんなゲームをしますか。','一日どのくらいしますか。'],'〜のゲームをします。'],
+ ['seikatsu','読書','Membaca',['本を読みますか。','好きな本は何ですか。'],'〜を読むのが好きです。'],
+ ['seikatsu','写真','Foto',['写真をよく撮りますか。','何を撮りますか。'],'〜の写真をよく撮ります。'],
+ ['seikatsu','好きな飲み物','Minuman kesukaan',['コーヒーとお茶とどちらが好きですか。','一日何杯飲みますか。'],'〜をよく飲みます。'],
+ ['seikatsu','一人暮らし','Hidup mandiri',['一人で住んだことがありますか。','大変なことは何ですか。'],'〜ので一人暮らしは〜です。'],
+ ['seikatsu','雨の日','Hari hujan',['雨の日は何をしますか。','雨は好きですか。'],'雨の日は〜ます。'],
+ ['seikatsu','ストレス解消','Menghilangkan stres',['疲れたとき、何をしますか。','リラックスの方法は？'],'疲れたとき、〜ます。'],
+ ['seikatsu','週末の予定','Rencana akhir pekan',['今週末は何をしますか。','だれと会いますか。'],'今週末は〜つもりです。'],
+ ['shigoto','将来の仕事','Pekerjaan masa depan',['将来どんな仕事がしたいですか。','どうしてですか。'],'将来〜の仕事がしたいです。'],
+ ['shigoto','初めてのアルバイト','Kerja sambilan pertama',['初めての仕事は何でしたか。','どうでしたか。'],'初めて〜で働きました。'],
+ ['shigoto','職場の人間関係','Hubungan di tempat kerja',['同僚とどんな話をしますか。','上司はどんな人ですか。'],'同僚は〜です。上司は〜です。'],
+ ['shigoto','給料と貯金','Gaji & tabungan',['お金をためていますか。','何のためにためますか。'],'〜のために貯金しています。'],
+ ['shigoto','日本語が必要な場面','Situasi butuh bahasa Jepang',['仕事で日本語を使いますか。','どんな場面で必要ですか。'],'〜とき、日本語が必要です。'],
+ ['shigoto','試験の勉強','Belajar untuk ujian',['どんな試験を受けますか。','どうやって勉強しますか。'],'〜の試験を受けます。毎日〜ます。'],
+ ['shigoto','面接','Wawancara kerja',['面接で何を聞かれますか。','どう答えますか。'],'私の長所は〜です。〜たいです。'],
+ ['shigoto','働く時間','Jam kerja',['何時から何時まで働きますか。','休みは週に何日ですか。'],'〜時から〜時まで働きます。'],
+ ['shigoto','介護の仕事','Pekerjaan kaigo',['介護の仕事について知っていますか。','どんな人が向いていますか。'],'介護は〜仕事です。〜が大切です。'],
+ ['shigoto','建設の仕事','Pekerjaan konstruksi',['建設の仕事はどんな仕事ですか。','どんな道具を使いますか。'],'建設の仕事は〜です。〜を使います。'],
+ ['shigoto','失敗した経験','Pengalaman gagal',['仕事で失敗したことは？','そこから何を学びましたか。'],'〜という失敗をしました。〜を学びました。'],
+ ['shigoto','日本で学びたい技術','Keterampilan yang ingin dipelajari',['日本でどんな技術を学びたいですか。','帰国後どう生かしますか。'],'〜を学んで、インドネシアで〜たいです。'],
 ];
 const kaiwa={cats:new Set(Object.keys(KAIWA_CAT).filter(c=>c!=='custom')),picked:[]};
 function kaiwaAll(){
@@ -1085,7 +1176,6 @@ function kaiwaPool(){
   const all=kaiwaAll().filter(t=>t.c==='custom'||kaiwa.cats.has(t.c));
   return $('#kaiwaRemove').checked ? all.filter(t=>!kaiwa.picked.includes(t.jp)) : all;
 }
-const wheelKaiwa=makeWheel($('#wheelKaiwa'));
 function renderKaiwaCats(){
   $('#kaiwaCats').innerHTML=Object.keys(KAIWA_CAT).filter(c=>c!=='custom').map(c=>
     '<span class="chip toggle'+(kaiwa.cats.has(c)?'':' off')+'" data-c="'+c+'">'+KAIWA_CAT[c].k+' · '+KAIWA_CAT[c].r+'</span>').join('');
@@ -1095,9 +1185,8 @@ function renderKaiwaCats(){
 }
 function refreshKaiwa(){
   renderKaiwaCats();
-  const pool=kaiwaPool();
-  wheelKaiwa.setItems(pool.map(t=>t.jp));
-  $('#kaiwaInfo').textContent='Tersisa '+pool.length+' tema di roda';
+  const pool=kaiwaPool(), total=kaiwaAll().filter(t=>t.c==='custom'||kaiwa.cats.has(t.c)).length;
+  $('#kaiwaInfo').textContent='Tersisa '+pool.length+' dari '+total+' tema';
 }
 function kaiwaCardHtml(t){
   const c=KAIWA_CAT[t.c], hint=$('#kaiwaHint').checked;
@@ -1107,25 +1196,48 @@ function kaiwaCardHtml(t){
   return '<div class="gh"><div class="gk">'+c.k+'</div><div class="gn">'+esc(t.jp)+'<small>'+esc(t.id)+'</small></div></div>'
     +(list?'<ul>'+list+'</ul>':'');
 }
+function kaiwaStage(t,cls){
+  const st=$('#kaiwaStage'), c=KAIWA_CAT[t.c];
+  st.className='stage'+(cls?' '+cls:'');
+  st.innerHTML='<div class="s-cat">'+(t.c==='custom'?'Tema sendiri':c.k+' · '+c.r)+'</div><div class="s-big">'+esc(t.jp)+'</div><div class="s-id">'+esc(t.id)+'</div>';
+}
+function kaiwaIdle(){
+  const st=$('#kaiwaStage'); st.className='stage idle';
+  st.innerHTML='<div class="s-cat">Siap?</div><div class="s-big">桜</div><div class="s-id">Tekan "Acak tema" untuk mulai</div>';
+  $('#kaiwaCard').style.display='none';
+}
+let kaiwaBusy=false;
+function kaiwaShuffle(pool){
+  return new Promise(res=>{
+    const win=Math.floor(Math.random()*pool.length);
+    const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const steps=(reduce||pool.length<2)?0:24; let i=0,last=-1;
+    (function tick(){
+      if(i>=steps){ kaiwaStage(pool[win],'done'); res(win); return; }
+      let r; do{ r=Math.floor(Math.random()*pool.length); }while(r===last);
+      last=r; kaiwaStage(pool[r],'rolling'); i++;
+      setTimeout(tick,55+Math.pow(i/steps,3)*330);
+    })();
+  });
+}
 $('#btnKaiwa').onclick=async()=>{
-  if(wheelKaiwa.busy) return;
+  if(kaiwaBusy) return;
   const pool=kaiwaPool();
-  if(!pool.length){ toast(kaiwa.cats.size?'Semua tema sudah terpilih. Tekan "Reset putaran".':'Nyalakan minimal satu kategori'); return; }
-  const btn=$('#btnKaiwa'); btn.disabled=true;
-  const idx=await wheelKaiwa.spin();
-  btn.disabled=false;
-  if(idx<0) return;
+  if(!pool.length){ toast(kaiwa.cats.size?'Semua tema sudah keluar. Tekan "Reset tema".':'Nyalakan minimal satu kategori'); return; }
+  kaiwaBusy=true; const btn=$('#btnKaiwa'); btn.disabled=true; $('#kaiwaCard').style.display='none';
+  const idx=await kaiwaShuffle(pool);
+  kaiwaBusy=false; btn.disabled=false;
   const t=pool[idx];
   kaiwa.picked.push(t.jp);
   const card=$('#kaiwaCard'); card.innerHTML=kaiwaCardHtml(t); card.style.display='block';
-  showResult({tag:'話題 · Tema Bahasan',big:t.jp,sub:esc(t.id)+'<br>Silakan bicarakan tema ini! 🌸',onClose:refreshKaiwa});
+  burst(); refreshKaiwa();
 };
 $('#kaiwaRemove').onchange=refreshKaiwa;
 $('#kaiwaHint').onchange=()=>{};
-$('#btnKaiwaReset').onclick=()=>{ kaiwa.picked=[]; refreshKaiwa(); toast('Putaran tema direset'); };
+$('#btnKaiwaReset').onclick=()=>{ kaiwa.picked=[]; kaiwaIdle(); refreshKaiwa(); toast('Daftar tema direset'); };
 let kaiwaTimer;
 $('#kaiwaCustom').addEventListener('input',()=>{ clearTimeout(kaiwaTimer); kaiwaTimer=setTimeout(refreshKaiwa,350); });
-refreshKaiwa();
+refreshKaiwa(); kaiwaIdle();
 
 /* ============ Siswa ============ */
 function parseSiswa(){ return $('#siswaText').value.split('\n').map(s=>s.trim()).filter(Boolean); }
